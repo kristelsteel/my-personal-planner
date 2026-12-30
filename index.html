@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/; connect-src 'self' https://*.supabase.co https://accounts.google.com/gsi/ https://www.googleapis.com https://api.open-meteo.com; img-src 'self' data: blob: https://accounts.google.com; frame-src 'self' blob: https://accounts.google.com/gsi/; object-src 'none'; base-uri 'none'; form-action 'self'; worker-src 'self'; manifest-src 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f7fb">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>My Personal Planner</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body class="planner-locked">
+<section id="authGate" class="auth-gate" aria-label="Acceso privado"><div class="auth-card"><img class="auth-logo" src="./icon-192.png" alt=""><h1>My Planner</h1><p class="muted">Tu agenda personal y privada</p><div id="authSetup" class="auth-setup" hidden>La aplicación todavía necesita la URL y la clave pública del proyecto Supabase. Sigue las instrucciones del paquete de instalación.</div><form id="authForm" hidden><div class="field"><label for="authEmail">Correo electrónico</label><input id="authEmail" type="email" autocomplete="username" required placeholder="Tu correo"></div><div class="field"><label for="authPassword">Contraseña</label><input id="authPassword" type="password" autocomplete="current-password" required placeholder="Tu contraseña"></div><button id="authSubmit" type="submit" class="primary full">Entrar en mi agenda</button></form><p id="authStatus" role="status" aria-live="polite"></p><p class="auth-note">Acceso restringido. No se almacenan tus contraseñas en el sitio.</p></div></section>
+<div class="shell">
+<aside class="sidebar">
+ <div class="brand"><div class="brand-icon"><svg viewBox="0 0 32 32" fill="none"><rect x="5" y="7" width="22" height="21" rx="5" stroke="currentColor" stroke-width="2.5"/><path d="M5 13h22M11 5v5M21 5v5M10 20l4 4 8-8" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div>My Planner<small>Tu agenda personal</small></div></div>
+ <nav id="desktopNav"></nav>
+ <div class="sidebar-foot"><button class="plain" id="installSide"><span data-icon="phone"></span> Instalar en iPhone</button><small>Datos locales y sincronización opcional.</small></div>
+</aside>
+<main>
+ <header class="topbar"><div><div class="eyebrow" id="dateText"></div><h1 id="pageTitle">Mi agenda</h1></div><button id="readSummary" class="icon-btn" title="Escuchar resumen de hoy" aria-label="Escuchar resumen de hoy"><span data-icon="volume"></span></button></header>
+ <section id="dayHero" class="day-hero hidden" aria-label="Resumen del día">
+ <div class="hero-date"><h1 id="heroDay"></h1><p id="heroDate"></p></div>
+ <div id="weatherPanel" class="weather-panel" aria-live="polite"></div>
+ <button id="heroRead" class="hero-listen" aria-label="Escuchar resumen de hoy" title="Escuchar resumen"><span data-icon="volume"></span></button>
+ </section>
+ <section class="voice-card">
+   <div class="voice-icon"><span data-icon="mic"></span></div>
+   <div class="voice-copy"><h2>¿Qué tienes que hacer?</h2><p>Dicta una tarea o añade algo a la compra.</p></div>
+   <button id="voiceBtn" class="voice-btn"><span data-icon="mic"></span> Dictar</button>
+ </section>
+ <div id="view"></div>
+</main>
+<button class="fab" id="addBtn" aria-label="Añadir tarea"><span data-icon="plus"></span></button>
+<nav id="mobileNav" class="mobile-nav"></nav>
+</div>
+<dialog id="taskDialog">
+ <form id="taskForm">
+ <div class="modal-head"><h2 id="formTitle">Nueva tarea</h2><button type="button" class="icon-btn close" aria-label="Cerrar"><span data-icon="x"></span></button></div>
+ <div class="field"><label for="title">¿Qué tienes que hacer?</label><input id="title" required maxlength="200" placeholder="Ej. Preparar examen de 2º Bachillerato"></div>
+ <div class="field-grid"><div class="field"><label for="date">Fecha</label><input id="date" type="date"></div><div class="field"><label for="time">Hora</label><input id="time" type="time"></div></div>
+ <div class="field-grid"><div class="field"><label for="category">Categoría</label><select id="category"></select></div><div class="field"><label for="priority">Prioridad</label><select id="priority"><option value="normal">Normal</option><option value="high">Importante</option></select></div></div>
+ <div class="field"><label for="repeat">Repetir</label><select id="repeat"><option value="none">No repetir</option><option value="daily">Cada día</option><option value="weekly">Cada semana</option></select></div>
+ <div class="field"><label for="notes">Notas</label><textarea id="notes" rows="2" placeholder="Información adicional"></textarea></div>
+ <p class="form-note" id="formNote"></p><button type="button" class="google-task-action" id="taskToGoogle"><span data-icon="calendar"></span> Guardar como cita de Google Calendar</button>
+ <div class="modal-actions"><button type="button" id="deleteTask" class="danger hidden">Eliminar</button><button type="button" id="icsTask" class="secondary hidden">Exportar a calendario</button><button class="primary" type="submit">Guardar tarea</button><button class="secondary reminder-save" id="saveTaskReminder" type="submit"><span data-icon="bell"></span> Guardar y crear aviso</button></div>
+ </form>
+</dialog>
+<dialog id="voiceDialog">
+ <div class="modal-head"><h2 id="voiceTitle">Dicta tu recordatorio</h2><button class="icon-btn close" aria-label="Cerrar"><span data-icon="x"></span></button></div>
+ <p class="muted">Dilo de forma natural. Puedes guardar tareas, citas de Google Calendar o productos de la compra.</p>
+ <div class="dictation"><button id="startMic" class="mic-round" aria-label="Activar micrófono"><span data-icon="mic"></span></button><div id="micStatus">Pulsa para hablar</div></div>
+ <label for="transcript">Lo que quieres recordar</label>
+ <textarea id="transcript" rows="4" placeholder="Recuérdame mañana a las 10 llamar al banco"></textarea>
+ <p class="form-note">También puedes usar el micrófono del teclado de tu iPhone para dictar aquí.</p>
+ <div class="voice-actions"><button id="interpret" class="primary">Preparar tarea</button><button id="voiceShop" class="secondary"><span data-icon="cart"></span> A la compra</button></div>
+</dialog>
+<dialog id="googleDialog">
+ <form id="gcalForm">
+ <div class="modal-head"><h2 id="googleDialogTitle">Nueva cita de Google</h2><button type="button" class="icon-btn close" aria-label="Cerrar"><span data-icon="x"></span></button></div>
+ <div class="field"><label for="gcalTitle">Título de la cita</label><input id="gcalTitle" required maxlength="250" placeholder="Ej. Cita médica"></div>
+ <div class="field-grid"><div class="field"><label for="gcalDate">Fecha</label><input id="gcalDate" required type="date"></div><div class="field"><label for="gcalTime">Hora (opcional)</label><input id="gcalTime" type="time"></div></div>
+ <div class="field" id="gcalDurationField"><label for="gcalDuration">Duración en minutos</label><input id="gcalDuration" type="number" min="1" max="1440" step="1" value="60"></div>
+ <div class="field" id="gcalRecurrenceField"><label for="gcalRecurrence">Repetir</label><select id="gcalRecurrence"><option value="none">No repetir</option><option value="daily">Cada día</option><option value="weekly">Cada semana</option></select></div>
+ <div class="field"><label for="gcalReminder">Aviso en Google Calendar</label><select id="gcalReminder"><option id="gcalReminderKeep" value="keep">Conservar aviso actual</option><option value="default">Predeterminado de Google</option><option value="0">En el momento</option><option value="10">10 minutos antes</option><option value="30">30 minutos antes</option><option value="60">1 hora antes</option><option value="1440">1 día antes</option><option value="10080">1 semana antes</option></select></div>
+ <div class="field"><label for="gcalNotes">Notas</label><textarea id="gcalNotes" rows="2" maxlength="4000" placeholder="Información adicional"></textarea></div>
+ <p class="form-note" id="gcalConnectionHint"></p><p id="gcalStatus" class="form-note" role="status"></p>
+ <a id="gcalOpenExternal" class="gcal-external" hidden target="_blank" rel="noopener noreferrer">Abrir en Google Calendar</a>
+ <button id="gcalSave" class="primary full" type="submit">Guardar cita en Google</button>
+ </form>
+ </dialog>
+ <dialog id="googleReadDialog">
+ <div class="modal-head"><h2 id="gcalReadTitle"></h2><button class="icon-btn close" aria-label="Cerrar"><span data-icon="x"></span></button></div>
+ <p id="gcalReadDetail" class="muted"></p><p class="form-note">Para editar esta cita recurrente, compartida o especial, utiliza Google Calendar.</p><a id="gcalReadExternal" class="gcal-external" target="_blank" rel="noopener noreferrer">Abrir en Google Calendar</a>
+ </dialog>
+ <dialog id="gymRoutineDialog" class="gym-routine-dialog">
+ <div class="modal-head"><h2 id="gymRoutineTitle">Rutina mensual</h2><button class="icon-btn close" aria-label="Cerrar"><span data-icon="x"></span></button></div>
+ <p class="muted" id="gymRoutineName"></p>
+ <div id="gymPreview" class="gym-preview"></div>
+ <div class="gym-preview-actions"><a id="gymOpenFile" class="secondary gym-link" target="_blank" rel="noopener">Abrir archivo</a><button type="button" id="gymShareFile" class="primary">Compartir / Archivos</button><a id="gymDownload" class="text-btn gym-link" download>Descargar</a></div>
+ <p class="form-note">Si la vista previa no muestra todas las páginas en iPhone, utiliza Abrir archivo o Compartir / Archivos.</p>
+ </dialog>
+ <input id="gymRoutineFile" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.heic,.heif,.doc,.docx,.odt,.txt,.rtf,.xls,.xlsx,.ppt,.pptx" hidden>
+ <dialog id="healthDialog" class="health-dialog">
+ <form id="healthForm">
+  <div class="modal-head"><div class="health-dialog-title"><span class="section-icon health-icon"><span data-icon="health"></span></span><div><h2>Registro de salud</h2><p id="healthDate" class="muted"></p></div></div><button type="button" class="icon-btn close" aria-label="Cerrar"><span data-icon="x"></span></button></div>
+  <div class="field-grid health-fields"><div class="field"><label for="healthFlow">Menstruación</label><select id="healthFlow"></select></div><div class="field"><label for="healthMood">¿Cómo te sientes?</label><select id="healthMood"></select></div></div>
+  <fieldset class="health-symptoms-field"><legend>Síntomas</legend><div id="healthSymptoms" class="health-chips"></div></fieldset>
+  <div class="field"><label for="healthNotes">¿Qué te ha pasado?</label><textarea id="healthNotes" rows="4" maxlength="4000" placeholder="Anota cualquier síntoma, desde cuándo, cómo ha evolucionado…"></textarea></div>
+  <div class="field"><label for="healthCare">Medicación, citas u otros cuidados (opcional)</label><textarea id="healthCare" rows="2" maxlength="1000" placeholder="Lo que quieras recordar"></textarea></div>
+  <p class="form-note">Puedes dictar tus notas con el micrófono del teclado. Se guardan en este dispositivo.</p>
+  <div class="modal-actions"><button type="button" id="healthDelete" class="danger hidden">Eliminar</button><button type="submit" class="health-btn solid">Guardar registro</button></div>
+ </form>
+ </dialog>
+ <input id="healthImportFile" type="file" accept="application/json,.json" hidden>
+<dialog id="syncDialog" class="sync-dialog"><div class="modal-head"><h2 id="syncDialogTitle">Vincular dispositivos</h2><button class="icon-btn close" type="button" aria-label="Cerrar"><span data-icon="x"></span></button></div><div id="syncDialogBody"></div></dialog>
+<dialog id="backupDialog" class="backup-dialog"><div class="modal-head"><h2 id="backupDialogTitle">Copia privada</h2><button class="icon-btn close" type="button" aria-label="Cerrar"><span data-icon="x"></span></button></div><div id="backupDialogBody"></div></dialog>
+<dialog id="installDialog">
+ <div class="modal-head"><h2>Instalar en iPhone</h2><button class="icon-btn close" aria-label="Cerrar"><span data-icon="x"></span></button></div>
+ <ol class="steps"><li>Abre esta agenda en Safari e inicia sesión si se solicita.</li><li>Pulsa el botón Compartir de Safari.</li><li>Elige <b>Añadir a pantalla de inicio</b> y confirma.</li></ol>
+ <p class="muted">Podrás abrir la agenda desde su icono. Puedes vincular varios dispositivos desde Ajustes. Los avisos externos se crean en Google Calendar y dependen de sus notificaciones.</p>
+ <button class="primary full close">Entendido</button>
+</dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="importFile" accept="application/json,.json" hidden>
+<script src="./config.js"></script>
+<script src="./auth.js"></script>
+</body></html>
